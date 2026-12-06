@@ -37,9 +37,36 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final visible = _filter.apply(widget.applications);
+
     return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                'Applications',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${visible.length} application(s)',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
         AppSearchField(
           controller: _searchController,
           onChanged: (value) {
@@ -53,25 +80,33 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
           },
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Text('${visible.length} application(s)'),
-              const Spacer(),
-              DropdownButton<SortOption>(
-                value: _filter.sort,
-                items: SortOption.values
-                    .map(
-                      (option) => DropdownMenuItem(
-                        value: option,
-                        child: Text(option.label),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (option) {
-                  if (option == null) return;
-                  setState(() => _filter = _filter.copyWith(sort: option));
-                },
+              Icon(Icons.sort, size: 16, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 6),
+              DropdownButtonHideUnderline(
+                child: DropdownButton<SortOption>(
+                  value: _filter.sort,
+                  isDense: true,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  items: SortOption.values
+                      .map(
+                        (option) => DropdownMenuItem(
+                          value: option,
+                          child: Text(option.label),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (option) {
+                    if (option == null) return;
+                    setState(() => _filter = _filter.copyWith(sort: option));
+                  },
+                ),
               ),
             ],
           ),
@@ -92,13 +127,15 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
                   onAction: widget.onAdd,
                 )
               : ListView.builder(
+                  padding: const EdgeInsets.only(top: 4, bottom: 96),
                   itemCount: visible.length,
                   itemBuilder: (context, index) {
                     final app = visible[index];
                     return ApplicationCard(
                       application: app,
-                      onTap:
-                          widget.onOpen == null ? null : () => widget.onOpen!(app),
+                      onTap: widget.onOpen == null
+                          ? null
+                          : () => widget.onOpen!(app),
                     );
                   },
                 ),
