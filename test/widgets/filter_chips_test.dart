@@ -35,4 +35,21 @@ void main() {
     await tester.tap(find.text('Interview'));
     expect(picked, {ApplicationStatus.interview});
   });
+
+  testWidgets('tapping All clears selected filters', (tester) async {
+    Set<ApplicationStatus>? picked;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatusFilterChips(
+            selected: const {ApplicationStatus.applied},
+            onChanged: (value) => picked = value,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('All'), findsOneWidget);
+    await tester.tap(find.text('All'));
+    expect(picked, isEmpty);
+  });
 }

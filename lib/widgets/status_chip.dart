@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/application_status.dart';
+import '../theme/app_theme.dart';
 
-/// Small coloured chip showing the pipeline stage.
+/// Semantic pill badge showing the pipeline stage.
 class StatusChip extends StatelessWidget {
   const StatusChip({super.key, required this.status, this.small = false});
 
@@ -10,35 +11,45 @@ class StatusChip extends StatelessWidget {
   final bool small;
 
   static Color colorFor(ApplicationStatus status, ColorScheme scheme) {
-    switch (status) {
-      case ApplicationStatus.wishlist:
-        return scheme.surfaceContainerHighest;
-      case ApplicationStatus.applied:
-        return scheme.primaryContainer;
-      case ApplicationStatus.assessment:
-        return scheme.secondaryContainer;
-      case ApplicationStatus.interview:
-        return scheme.tertiaryContainer;
-      case ApplicationStatus.offer:
-        return Colors.green.shade100;
-      case ApplicationStatus.rejected:
-        return Colors.red.shade100;
-      case ApplicationStatus.withdrawn:
-        return Colors.grey.shade300;
-    }
+    return AppStatusColors.forStatus(status, scheme.brightness).background;
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Chip(
-      label: Text(
-        status.label,
-        style: TextStyle(fontSize: small ? 11 : 12),
+    final brightness = Theme.of(context).brightness;
+    final palette = AppStatusColors.forStatus(status, brightness);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: small ? 10 : 12,
+        vertical: small ? 4 : 6,
       ),
-      backgroundColor: colorFor(status, scheme),
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      decoration: BoxDecoration(
+        color: palette.background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: small ? 6 : 7,
+            height: small ? 6 : 7,
+            decoration: BoxDecoration(
+              color: palette.dot,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            status.label,
+            style: TextStyle(
+              fontSize: small ? 11 : 12,
+              fontWeight: FontWeight.w600,
+              color: palette.foreground,
+              height: 1.1,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
