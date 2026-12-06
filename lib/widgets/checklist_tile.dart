@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/checklist_item.dart';
 
-/// One prep task with a checkbox.
+/// One prep task with a Material 3 checkbox and delete action.
 class ChecklistTile extends StatelessWidget {
   const ChecklistTile({
     super.key,
@@ -17,19 +17,28 @@ class ChecklistTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return CheckboxListTile(
+      contentPadding: EdgeInsets.zero,
       value: item.isDone,
       onChanged: onToggle == null ? null : (_) => onToggle!(),
+      controlAffinity: ListTileControlAffinity.leading,
       title: Text(
         item.title,
-        style: item.isDone
-            ? const TextStyle(decoration: TextDecoration.lineThrough)
-            : null,
+        style: TextStyle(
+          fontSize: 14,
+          decoration: item.isDone ? TextDecoration.lineThrough : null,
+          color: item.isDone ? scheme.onSurfaceVariant : scheme.onSurface,
+        ),
       ),
       secondary: onDelete == null
           ? null
           : IconButton(
-              icon: const Icon(Icons.delete_outline),
+              icon: Icon(
+                Icons.delete_outline,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
               onPressed: onDelete,
             ),
     );
