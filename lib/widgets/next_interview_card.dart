@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/application.dart';
+import '../models/application_status.dart';
 import '../models/interview_round.dart';
+import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 
-/// Card showing the next scheduled interview, if there is one.
+/// Highlighted card showing the next scheduled interview, if there is one.
 class NextInterviewCard extends StatelessWidget {
   const NextInterviewCard({
     super.key,
@@ -19,17 +21,58 @@ class NextInterviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final palette = AppStatusColors.forStatus(
+      ApplicationStatus.interview,
+      theme.brightness,
+    );
+
     return Card(
-      child: ListTile(
-        leading: const Icon(Icons.video_call),
-        title: Text(
-          'Next interview: ${application.company}',
-        ),
-        subtitle: Text(
-          '${round.type.label} · ${Formatters.dateTime(round.scheduledAt)}',
-        ),
-        trailing: const Icon(Icons.chevron_right),
+      child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: palette.background,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.video_call,
+                  color: palette.foreground,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Next interview: ${application.company}',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${round.type.label} · ${Formatters.dateTime(round.scheduledAt)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+            ],
+          ),
+        ),
       ),
     );
   }

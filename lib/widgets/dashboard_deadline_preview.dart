@@ -25,7 +25,7 @@ class DashboardDeadlinePreview extends StatelessWidget {
       children: [
         SectionHeader(
           title: 'Upcoming deadlines',
-          actionLabel: 'See all',
+          actionLabel: 'View all',
           onAction: onSeeAll,
         ),
         ...upcoming.take(3).map(
