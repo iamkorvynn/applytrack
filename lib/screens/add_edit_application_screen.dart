@@ -108,31 +108,52 @@ class _AddEditApplicationScreenState extends State<AddEditApplicationScreen> {
     super.dispose();
   }
 
-  DropdownButtonFormField<T> _dropdown<T>(
+  Widget _labeledField({
+    required String label,
+    required Widget child,
+  }) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 6),
+        child,
+      ],
+    );
+  }
+
+  Widget _dropdown<T>(
     String label,
     T value,
     List<T> values,
     String Function(T) labelOf,
     ValueChanged<T?> onChanged,
   ) {
-    return DropdownButtonFormField<T>(
-      key: ValueKey(value),
-      initialValue: value,
-      decoration: InputDecoration(labelText: label),
-      items: values
-          .map(
-            (item) => DropdownMenuItem(value: item, child: Text(labelOf(item))),
-          )
-          .toList(),
-      onChanged: onChanged,
+    return _labeledField(
+      label: label,
+      child: DropdownButtonFormField<T>(
+        key: ValueKey(value),
+        initialValue: value,
+        items: values
+            .map(
+              (item) => DropdownMenuItem(value: item, child: Text(labelOf(item))),
+            )
+            .toList(),
+        onChanged: onChanged,
+      ),
     );
   }
 
   Future<void> _save() async {
-    // A ListView disposes fields scrolled off-screen, so Form.validate()
-    // only sees the fields currently built. Check the required values
-    // from their controllers first; when one is empty, scroll it into
-    // view and run validation on the next frame so the error renders.
+    // Scroll back to the top when required fields are missing so the user
+    // immediately sees the validation error message.
     if (_company.text.trim().isEmpty || _role.text.trim().isEmpty) {
       _scrollController.jumpTo(0);
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -150,9 +171,7 @@ class _AddEditApplicationScreenState extends State<AddEditApplicationScreen> {
       return;
     }
     setState(() => _saving = true);
-    final app = (widget.existing ??
-            Application(company: '', role: ''))
-        .copyWith(
+    final app = (widget.existing ?? Application(company: '', role: '')).copyWith(
       company: _company.text.trim(),
       role: _role.text.trim(),
       jobType: _jobType,
@@ -214,154 +233,291 @@ class _AddEditApplicationScreenState extends State<AddEditApplicationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEdit ? 'Edit application' : 'Add application'),
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
+        child: SingleChildScrollView(
           controller: _scrollController,
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _company,
-              decoration: const InputDecoration(labelText: 'Company *'),
-              textCapitalization: TextCapitalization.words,
-              validator: Validators.company,
-            ),
-            TextFormField(
-              controller: _role,
-              decoration: const InputDecoration(labelText: 'Role *'),
-              textCapitalization: TextCapitalization.words,
-              validator: Validators.role,
-            ),
-            const SizedBox(height: 8),
-            _dropdown<JobType>(
-              'Type',
-              _jobType,
-              JobType.values,
-              (value) => value.label,
-              (value) {
-                if (value != null) setState(() => _jobType = value);
-              },
-            ),
-            _dropdown<WorkMode>(
-              'Work mode',
-              _workMode,
-              WorkMode.values,
-              (value) => value.label,
-              (value) {
-                if (value != null) setState(() => _workMode = value);
-              },
-            ),
-            TextFormField(
-              controller: _city,
-              decoration: const InputDecoration(labelText: 'City'),
-              textCapitalization: TextCapitalization.words,
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _salaryMin,
-                    decoration: const InputDecoration(
-                      labelText: 'Min salary (Rs.)',
-                    ),
-                    keyboardType: TextInputType.number,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Column(
+            children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      _labeledField(
+                        label: 'Company *',
+                        child: TextFormField(
+                          controller: _company,
+                          decoration: const InputDecoration(
+                            hintText: 'e.g. Stripe',
+                          ),
+                          textCapitalization: TextCapitalization.words,
+                          validator: Validators.company,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _labeledField(
+                        label: 'Role *',
+                        child: TextFormField(
+                          controller: _role,
+                          decoration: const InputDecoration(
+                            hintText: 'e.g. Software Engineer',
+                          ),
+                          textCapitalization: TextCapitalization.words,
+                          validator: Validators.role,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _dropdown<JobType>(
+                              'Type',
+                              _jobType,
+                              JobType.values,
+                              (value) => value.label,
+                              (value) {
+                                if (value != null) {
+                                  setState(() => _jobType = value);
+                                }
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _dropdown<WorkMode>(
+                              'Work mode',
+                              _workMode,
+                              WorkMode.values,
+                              (value) => value.label,
+                              (value) {
+                                if (value != null) {
+                                  setState(() => _workMode = value);
+                                }
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      _labeledField(
+                        label: 'City',
+                        child: TextFormField(
+                          controller: _city,
+                          decoration: const InputDecoration(
+                            hintText: 'e.g. Bengaluru',
+                            prefixIcon: Icon(Icons.location_on_outlined),
+                          ),
+                          textCapitalization: TextCapitalization.words,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _salaryMax,
-                    decoration: const InputDecoration(
-                      labelText: 'Max salary (Rs.)',
-                    ),
-                    keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      StatusPicker(
+                        value: _status,
+                        onChanged: (value) {
+                          if (value != null) setState(() => _status = value);
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      DatePickerField(
+                        label: 'Date applied',
+                        value: _dateApplied,
+                        onPick: (value) => setState(() => _dateApplied = value),
+                      ),
+                      const SizedBox(height: 12),
+                      DatePickerField(
+                        label: 'Application deadline',
+                        value: _deadline,
+                        onPick: (value) => setState(() => _deadline = value),
+                      ),
+                      const SizedBox(height: 12),
+                      DatePickerField(
+                        label: 'Follow-up date',
+                        value: _followUpDate,
+                        onPick: (value) =>
+                            setState(() => _followUpDate = value),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-            _dropdown<SalaryPeriod>(
-              'Salary period',
-              _salaryPeriod,
-              SalaryPeriod.values,
-              (value) => value.label,
-              (value) {
-                if (value != null) setState(() => _salaryPeriod = value);
-              },
-            ),
-            _dropdown<ApplicationSource>(
-              'Found via',
-              _source,
-              ApplicationSource.values,
-              (value) => value.label,
-              (value) {
-                if (value != null) setState(() => _source = value);
-              },
-            ),
-            TextFormField(
-              controller: _jobUrl,
-              decoration: const InputDecoration(labelText: 'Job link'),
-              keyboardType: TextInputType.url,
-              validator: Validators.jobUrl,
-            ),
-            const SizedBox(height: 8),
-            StatusPicker(
-              value: _status,
-              onChanged: (value) {
-                if (value != null) setState(() => _status = value);
-              },
-            ),
-            DatePickerField(
-              label: 'Date applied',
-              value: _dateApplied,
-              onPick: (value) => setState(() => _dateApplied = value),
-            ),
-            DatePickerField(
-              label: 'Application deadline',
-              value: _deadline,
-              onPick: (value) => setState(() => _deadline = value),
-            ),
-            DatePickerField(
-              label: 'Follow-up date',
-              value: _followUpDate,
-              onPick: (value) => setState(() => _followUpDate = value),
-            ),
-            TextFormField(
-              controller: _contactName,
-              decoration: const InputDecoration(labelText: 'Contact person'),
-            ),
-            TextFormField(
-              controller: _contactEmail,
-              decoration: const InputDecoration(labelText: 'Contact email'),
-              keyboardType: TextInputType.emailAddress,
-              validator: Validators.email,
-            ),
-            TextFormField(
-              controller: _resumeVersion,
-              decoration: const InputDecoration(
-                labelText: 'Resume version used',
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _labeledField(
+                              label: 'Min salary (Rs.)',
+                              child: TextFormField(
+                                controller: _salaryMin,
+                                decoration: const InputDecoration(
+                                  hintText: '0',
+                                ),
+                                keyboardType: TextInputType.number,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _labeledField(
+                              label: 'Max salary (Rs.)',
+                              child: TextFormField(
+                                controller: _salaryMax,
+                                decoration: const InputDecoration(
+                                  hintText: '0',
+                                ),
+                                keyboardType: TextInputType.number,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _dropdown<SalaryPeriod>(
+                              'Salary period',
+                              _salaryPeriod,
+                              SalaryPeriod.values,
+                              (value) => value.label,
+                              (value) {
+                                if (value != null) {
+                                  setState(() => _salaryPeriod = value);
+                                }
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _dropdown<ApplicationSource>(
+                              'Found via',
+                              _source,
+                              ApplicationSource.values,
+                              (value) => value.label,
+                              (value) {
+                                if (value != null) {
+                                  setState(() => _source = value);
+                                }
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      _labeledField(
+                        label: 'Job link',
+                        child: TextFormField(
+                          controller: _jobUrl,
+                          decoration: const InputDecoration(
+                            hintText: 'https://...',
+                            prefixIcon: Icon(Icons.link),
+                          ),
+                          keyboardType: TextInputType.url,
+                          validator: Validators.jobUrl,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _labeledField(
+                        label: 'Contact person',
+                        child: TextFormField(
+                          controller: _contactName,
+                          decoration: const InputDecoration(
+                            hintText: 'Recruiter or hiring manager',
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _labeledField(
+                        label: 'Contact email',
+                        child: TextFormField(
+                          controller: _contactEmail,
+                          decoration: const InputDecoration(
+                            hintText: 'name@company.com',
+                            prefixIcon: Icon(Icons.email_outlined),
+                          ),
+                          keyboardType: TextInputType.emailAddress,
+                          validator: Validators.email,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _labeledField(
+                        label: 'Resume version used',
+                        child: TextFormField(
+                          controller: _resumeVersion,
+                          decoration: const InputDecoration(
+                            hintText: 'e.g. resume-v3.pdf',
+                            prefixIcon: Icon(Icons.description_outlined),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _labeledField(
+                        label: 'Notes',
+                        child: TextFormField(
+                          controller: _notes,
+                          decoration: const InputDecoration(
+                            hintText:
+                                'Add referral details, salary range, or prep notes...',
+                            alignLabelWithHint: true,
+                          ),
+                          maxLines: 4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            border: Border(
+              top: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.45),
               ),
             ),
-            TextFormField(
-              controller: _notes,
-              decoration: const InputDecoration(labelText: 'Notes'),
-              maxLines: 4,
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(_isEdit ? 'Save changes' : 'Add application'),
-            ),
-          ],
+          ),
+          child: FilledButton.icon(
+            onPressed: _saving ? null : _save,
+            icon: _saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.check, size: 18),
+            label: Text(_isEdit ? 'Save changes' : 'Save application'),
+          ),
         ),
       ),
     );

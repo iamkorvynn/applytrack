@@ -41,6 +41,7 @@ void main() {
     expect(find.text('Company *'), findsOneWidget);
     expect(find.text('Role *'), findsOneWidget);
     expect(find.text('Job link'), findsOneWidget);
+    expect(find.text('Save application'), findsOneWidget);
   });
 
   testWidgets('saving with empty company shows a validation error',
@@ -129,5 +130,30 @@ void main() {
     expect(find.text('Edit application'), findsOneWidget);
     expect(find.text('Acme'), findsOneWidget);
     expect(find.text('Dev'), findsOneWidget);
+    expect(find.text('Save changes'), findsOneWidget);
+  });
+
+  testWidgets('tapping a status pill updates selection', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AddEditApplicationScreen(service: service),
+      ),
+    );
+    await tester.ensureVisible(find.text('Offer'));
+    await tester.pump();
+    await tester.tap(find.text('Offer'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextFormField).first, 'Stripe');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Designer');
+    await tester.tap(find.text('Save application'));
+    await tester.runAsync(
+      () async => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+    final all = (await tester.runAsync(
+      () => service.applications.getAll(),
+    ))!;
+    expect(all.length, 1);
+    expect(all.first.status.name, 'offer');
   });
 }

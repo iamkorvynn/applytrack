@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/application_status.dart';
+import '../theme/app_theme.dart';
 
-/// Dropdown to change an application's pipeline stage.
+/// Pill-selector to pick an application's pipeline stage.
 class StatusPicker extends StatelessWidget {
   const StatusPicker({
     super.key,
@@ -15,19 +16,75 @@ class StatusPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DropdownButtonFormField<ApplicationStatus>(
-      key: ValueKey(value),
-      initialValue: value,
-      decoration: const InputDecoration(labelText: 'Status'),
-      items: ApplicationStatus.values
-          .map(
-            (status) => DropdownMenuItem(
-              value: status,
-              child: Text(status.label),
-            ),
-          )
-          .toList(),
-      onChanged: onChanged,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final brightness = theme.brightness;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Status',
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: ApplicationStatus.values.map((status) {
+            final selected = status == value;
+            final palette = AppStatusColors.forStatus(status, brightness);
+            return Material(
+              color: selected ? palette.background : scheme.surfaceContainerLow,
+              shape: StadiumBorder(
+                side: BorderSide(
+                  color: selected
+                      ? palette.dot
+                      : scheme.outlineVariant.withValues(alpha: 0.6),
+                  width: selected ? 1.5 : 1,
+                ),
+              ),
+              child: InkWell(
+                onTap: () => onChanged(status),
+                customBorder: const StadiumBorder(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: palette.dot,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        status.label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                          color: selected
+                              ? palette.foreground
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
     );
   }
 }
