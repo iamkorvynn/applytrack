@@ -76,4 +76,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add application'), findsWidgets);
   });
+
+  testWidgets('bottom nav switches across 4 tabs and gear opens settings',
+      (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.text('Applications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Applications'), findsWidgets);
+
+    await tester.tap(find.text('Stats'));
+    await tester.pumpAndSettle();
+    expect(find.text('No stats yet'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
+  });
 }

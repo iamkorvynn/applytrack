@@ -15,9 +15,9 @@ import 'deadlines_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
 
-/// Bottom-navigation shell: Dashboard, Applications, Deadlines, Stats,
-/// Settings. Loads applications from the database and refreshes after
-/// every add / edit / delete.
+/// 4-tab bottom-navigation shell (Dashboard, Applications, Deadlines, Stats)
+/// with top-bar Settings navigation. Loads data from SQLite and refreshes
+/// after every add, edit, delete, or settings reset.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -82,6 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (context) => AddEditApplicationScreen(
           service: widget.service,
+          allApplications: _applications,
         ),
       ),
     );
@@ -106,8 +107,35 @@ class _HomeScreenState extends State<HomeScreen> {
     await _refresh();
   }
 
+  Future<void> _openSettings() async {
+    var currentMode = widget.themeMode;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => StatefulBuilder(
+          builder: (context, setModalState) => Scaffold(
+            appBar: AppBar(title: const Text('Settings')),
+            body: SettingsScreen(
+              applications: _applications,
+              themeMode: currentMode,
+              onThemeChanged: (mode) {
+                setModalState(() => currentMode = mode);
+                widget.onThemeChanged(mode);
+              },
+              settings: widget.settings,
+              service: widget.service,
+            ),
+          ),
+        ),
+      ),
+    );
+    await _refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     final pages = <Widget>[
       DashboardScreen(
         applications: _applications,
@@ -128,27 +156,47 @@ class _HomeScreenState extends State<HomeScreen> {
         onOpen: _openDetail,
       ),
       StatsScreen(applications: _applications, rounds: _rounds),
-      SettingsScreen(
-        applications: _applications,
-        themeMode: widget.themeMode,
-        onThemeChanged: widget.onThemeChanged,
-        settings: widget.settings,
-        service: widget.service,
-      ),
     ];
-    final titles = [
-      'ApplyTrack',
-      'Applications',
-      'Deadlines',
-      'Stats',
-      'Settings',
-    ];
+
     return Scaffold(
-      appBar: AppBar(title: Text(titles[_index])),
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: scheme.primary,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.work_outline,
+                size: 19,
+                color: scheme.onPrimary,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'ApplyTrack',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            onPressed: _openSettings,
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
+          ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : pages[_index],
-      floatingActionButton: _index == 1 || _index == 0
+      floatingActionButton: _index == 0 || _index == 1
           ? FloatingActionButton(
               onPressed: _openAdd,
               tooltip: 'Add application',
@@ -165,8 +213,8 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Dashboard',
           ),
           NavigationDestination(
-            icon: Icon(Icons.work_outline),
-            selectedIcon: Icon(Icons.work),
+            icon: Icon(Icons.assignment_outlined),
+            selectedIcon: Icon(Icons.assignment),
             label: 'Applications',
           ),
           NavigationDestination(
@@ -178,11 +226,6 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(Icons.bar_chart_outlined),
             selectedIcon: Icon(Icons.bar_chart),
             label: 'Stats',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
           ),
         ],
       ),
