@@ -77,4 +77,25 @@ void main() {
     await tester.tap(find.text('Dark'));
     expect(picked, ThemeMode.dark);
   });
+
+  testWidgets('toggling Dark Mode switch calls onThemeChanged', (tester) async {
+    ThemeMode? picked;
+    await pumpSettings(
+      tester,
+      themeMode: ThemeMode.light,
+      onThemeChanged: (mode) => picked = mode,
+    );
+    expect(find.text('Dark Mode'), findsOneWidget);
+    expect(find.text('Deadline Reminders'), findsOneWidget);
+    await tester.tap(find.byType(Switch).first);
+    expect(picked, ThemeMode.dark);
+  });
+
+  testWidgets('toggling Deadline Reminders switch updates lead days',
+      (tester) async {
+    await pumpSettings(tester);
+    await tester.tap(find.byType(Switch).at(1));
+    await tester.pumpAndSettle();
+    expect(settings.reminderLeadDays, 0);
+  });
 }
