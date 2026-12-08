@@ -38,7 +38,22 @@ void main() {
     expect(find.text('Pipeline funnel'), findsOneWidget);
     expect(find.text('Response rate'), findsOneWidget);
     expect(find.textContaining('% of applications'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Top sources'), 200);
+    await tester.scrollUntilVisible(
+      find.text('Outcome Distribution'),
+      200,
+      scrollable: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      ),
+    );
+    expect(find.text('Outcome Distribution'), findsOneWidget);
+    expect(find.text('In Progress'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Top sources'),
+      200,
+      scrollable: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      ),
+    );
     expect(find.text('Top sources'), findsOneWidget);
   });
 }

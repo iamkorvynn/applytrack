@@ -3,8 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/app_stats.dart';
 import '../utils/formatters.dart';
 
-/// Simple bar chart of applications per week, built with plain widgets
-/// (no heavy chart dependency).
+/// Bar chart of applications per week, matching the Stitch rounded-bar design.
 class WeeklyBarChart extends StatelessWidget {
   const WeeklyBarChart({super.key, required this.weeks});
 
@@ -20,35 +19,89 @@ class WeeklyBarChart extends StatelessWidget {
       if (week.count > max) max = week.count;
     }
     if (max == 0) return const Text('No applications yet.');
+
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final lastIndex = weeks.length - 1;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
-      children: weeks.map((week) {
-        final height = 8.0 + (week.count / max) * 72.0;
-        return Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('${week.count}'),
-                const SizedBox(height: 4),
-                Container(
-                  height: height,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  Formatters.shortDate(week.weekStart),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
+      children: [
+        for (var i = 0; i < weeks.length; i++)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: _WeekBar(
+                week: weeks[i],
+                max: max,
+                isLatest: i == lastIndex,
+                scheme: scheme,
+                textTheme: theme.textTheme,
+              ),
             ),
           ),
-        );
-      }).toList(),
+      ],
+    );
+  }
+}
+
+class _WeekBar extends StatelessWidget {
+  const _WeekBar({
+    required this.week,
+    required this.max,
+    required this.isLatest,
+    required this.scheme,
+    required this.textTheme,
+  });
+
+  final WeeklyCount week;
+  final int max;
+  final bool isLatest;
+  final ColorScheme scheme;
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = max == 0 ? 0.0 : week.count / max;
+    final height = 12.0 + ratio * 84.0;
+    final barColor = isLatest
+        ? scheme.primary
+        : scheme.primary.withValues(alpha: 0.25 + ratio * 0.55);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '${week.count}',
+          style: textTheme.labelSmall?.copyWith(
+            fontWeight: isLatest ? FontWeight.w700 : FontWeight.w600,
+            color: isLatest ? scheme.primary : scheme.onSurfaceVariant,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(maxWidth: 32),
+          height: height,
+          decoration: BoxDecoration(
+            color: barColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          Formatters.shortDate(week.weekStart),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.labelSmall?.copyWith(
+            fontSize: 10,
+            fontWeight: isLatest ? FontWeight.w700 : FontWeight.w500,
+            color: isLatest ? scheme.onSurface : scheme.onSurfaceVariant,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
     );
   }
 }
